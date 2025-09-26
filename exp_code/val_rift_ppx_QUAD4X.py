@@ -28,7 +28,7 @@ dlg = gui.DlgFromDict(
 if not dlg.OK:
     core.quit()
 
-EXPERIMENT = 'valDecode'
+EXPERIMENT = 'valRIFT'
 DATETIME = datetime.now().strftime("%y%m%d%H%M") 
 SUBID = 'sub-' + f'{int(expInfo["Subject Number"])}'.zfill(2)
 REFRATE = int(expInfo['Monitor Refresh Rate'])
@@ -64,8 +64,8 @@ else:
 ## ======================================================================
 ## Create data paths
 ## ======================================================================
-# DATAPATH = 'C:/Users/cstone/OneDrive - UNSW/Documents/Projects/my_experiments/val_decode/data/'
-DATAPATH = '/home/experimenter/Experiments/val_decode/data/'
+DATAPATH = 'C:/Users/cstone/OneDrive - UNSW/Documents/Projects/honours_projects/valRIFT/data/'
+# DATAPATH = '/home/experimenter/Experiments/val_decode/data/'
 os.mkdir(DATAPATH + SUBID)
 folders = ['/beh/', '/eeg/']
 for folder in folders:
@@ -91,7 +91,7 @@ win = visual.Window(
         units = 'pix', 
         colorSpace = 'rgb255',
         blendMode = 'avg')
-win.refreshThreshold = 1/REFRATE + 0.002
+win.refreshThreshold = 1/REFRATE + 0.002 ## is this still appropriate with quad4x?
 
 # set mouse to invisible
 mouse = event.Mouse(visible=False)
@@ -113,9 +113,11 @@ RIGHT = [x_pos, -y_pos]
 TLC = [-win.size[0]/2, win.size[1]/2] # top left corer
 
 # define colours
-BLUE =   [37, 141, 165] #[0, 140, 255] ## check these are okay
-ORANGE = [193, 95, 30] #[255, 140, 0] ## check these are okay
+BLUE =   [37, 141, 165] 
+ORANGE = [194, 99, 32] 
 WHITE = [255, 255, 255]
+GREY = [119, 119, 119]
+BLACK = [0, 0, 0]
 
 # Aassign high and low value to different colours
 if int(expInfo["Subject Number"]) % 2 == 0: # if even, assign high value stimulus to colour blue
@@ -128,10 +130,6 @@ else:
     LOW = BLUE
     sub_col_assign_high = 'ORANGE'
     sub_col_assign_low = 'BLUE'
-
-# define rulesc
-CON = 'T' # respond toward the stimulus
-INCON = 'A' # respond away from the stimulus
 
 # define keys===========================================================================
 RESPKEYS = ['c', 'm']
@@ -155,11 +153,9 @@ total_reward = 1500 # $15, or 1500 cents
 cents_per_point = total_reward / total_points
 
 # define timing (multiply all by 4 to account for increase in refrate from PROPixx)
-ITI_RANGE = [int(0.8*REFRATE)*4, int(1*REFRATE)*4] 
-CUE_DUR = int(0.3*REFRATE)*4
-SOA_DUR = int(0.2*REFRATE)*4
-TAR_DUR = int(0.2*REFRATE)*4
-RES_DUR = int(1*REFRATE)*4
+ITI_RANGE = [int(0.5*REFRATE)*4, int(0.8*REFRATE)*4] 
+VAL_DUR = int(0.5*REFRATE)*4 # COLOURED CIRCLES ON FIRST FOR 0.5 SEC
+RES_DUR = int(1*REFRATE)*4 # UP TO 1 SEC TO RESPOND
 FDB_DUR = int(0.5*REFRATE)*4
 FDB_DUR_LNG = int(1.5*REFRATE)*4
 
@@ -171,8 +167,22 @@ stim_params = { # common parameters used across stimuli
     'contrast': 1,
     'colorSpace': 'rgb255'}
 crc_stim_rad = dva_to_pix(dva=1.5, **size_params)
-crc_stim = visual.Circle(
+high_stim = visual.Circle(
+    fillColor = HIGH,
     radius = crc_stim_rad,
+    edges = 100,
+    lineWidth = 0,
+    **stim_params)
+low_stim = visual.Circle(
+    fillColor = LOW,
+    radius = crc_stim_rad,
+    edges = 100,
+    lineWidth = 0,
+    **stim_params)
+dot_stim_rad = dva_to_pix(dva=0.15, **size_params)
+dot_stim = visual.Circle(
+    fillColor = BLACK,
+    radius = dot_stim_rad,
     edges = 100,
     lineWidth = 0,
     **stim_params)
@@ -190,19 +200,13 @@ fix_stim = visual.TextStim(
     color=WHITE,
     height=fix_stim_height,
     **stim_params)
-cue_stim_height = dva_to_pix(dva=1.5, **size_params)
-cue_stim = visual.TextStim(
-    pos=CENTRE,
-    color=WHITE,
-    height=cue_stim_height,
-    **stim_params)
 trig_stim = visual.Line(
     pos=TLC,
     start=TLC,
     end=[TLC[0]+1, TLC[1]],
     interpolate = False,
     **stim_params)
-stims = [crc_stim, txt_stim, fix_stim, cue_stim] # create list of all stimuli to use later 
+stims = [high_stim, low_stim, dot_stim, txt_stim, fix_stim] # create list of all stimuli to use later ## Add trig stim?
 
 # create experiment handler to save output
 experimentDict = {
@@ -221,41 +225,24 @@ exp.dataNames = []
 instructText = {
 
 'INSTRUCTIONS_1': '''
-    Welcome to our experiment! \n\n\n\
-    On every trial, you will see a letter followed by a coloured circle. \n
-    Depending on the letter and the location of the circle, you will need to press either the "C" or the "M" key. \n\n\n
-    Press space to continue. 
+   ## INSERT ##
     ''',
 
 'INSTRUCTIONS_2': '''
-    If you see the letter "T", press the response key that is on the SAME side as the circle.\n
-    "T" stands for responding "toward" the circle.\n
-    So, if you see the letter "T", and the circle is on the LEFT side of the screen, you would press the "C" key.\n
-    But if you see the letter "T", and the circle is on the RIGHT side, you would press the "M" key. \n\n\n
-    Press space to continue. 
+    ## INSERT ##
     ''',
 
 'INSTRUCTIONS_3': '''
-    If you see the letter "A", press the response key that is on the OPPOSITE side to the circle.\n
-    "A" stands for responding "away" from the circle. \n
-    So, if you see the letter "A", and the circle is on the LEFT side of the screen, you would press the "M" key. \n
-    But if you see the letter "A", and the circle is on the RIGHT side, you would press the "C" key. \n\n\n
-    Press space to continue. 
+    ## INSERT ##
     ''',
 
 'INSTRUCTIONS_4': f'''
-    The circle will be either ORANGE or BLUE. \n
-    If the circle is {sub_col_assign_high}, you can earn {POINTS_HIGH} points for a correct response. \n
-    If the circle is {sub_col_assign_low}, you can earn {POINTS_LOW} points for a correct response. \n
-    These points will be converted into additional reimbursement at the end of the experiment. \n\n\n
-    Press space to continue.
+    ## INSERT ##
     '''
 } 
 
 extinction = f'''
-    From now on, all correct responses will earn you {POINTS_LOW} points. \n\n\n 
-    Please keep your eyes on the fixation cross throughout each trial. \n\n\n
-    Press space to begin Block {NBLOCKSREWARD + 1}.
+    ## INSERT ##
     '''
 ## ======================================================================
 ## Initialise PROPixx, adjust stimulus parameters, define triggers
